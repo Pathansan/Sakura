@@ -234,7 +234,7 @@ namespace Vulkan {
         // screenshots/captures much faster, and the range-scoped maintenance keeps the kernel
         // cache work proportional to the dirty range. Fall back to uncached coherent types when
         // no cached coherent type exists, so vmaInvalidateAllocation stays unnecessary.
-        if (device.IsMali()) {
+        if (device.IsTBDR()) {
             constexpr VkMemoryPropertyFlags required_flags =
                 VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT;
 
@@ -314,7 +314,7 @@ namespace Vulkan {
         // cached coherent mappings make the CPU-side memcpy into staging buffers far faster, and
         // HOST_COHERENT keeps visibility without explicit Flush/Invalidate. Preferred, not
         // required, so devices without a cached coherent type still allocate fine.
-        auto const mali_flags = (device.IsMali() && usage != MemoryUsage::DeviceLocal &&
+        auto const mali_flags = (device.IsTBDR() && usage != MemoryUsage::DeviceLocal &&
                                  usage != MemoryUsage::Download)
             ? VK_MEMORY_PROPERTY_HOST_CACHED_BIT : 0;
         const VmaAllocationCreateInfo alloc_ci = {

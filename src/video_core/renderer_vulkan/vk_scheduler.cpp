@@ -589,7 +589,7 @@ void Scheduler::RegisterUploadBuffer(VkBuffer buffer, vk::CommandBuffer upload_c
     if (use_global_upload_barrier) {
         return;
     }
-    if (!device.IsMali()) {
+    if (!device.IsTBDR()) {
         use_global_upload_barrier = true;
         return;
     }
@@ -644,7 +644,7 @@ u64 Scheduler::SubmitExecution(VkSemaphore signal_semaphore, VkSemaphore wait_se
                 };
                 upload_cmdbuf.PipelineBarrier(
                     VK_PIPELINE_STAGE_TRANSFER_BIT,
-                    device.IsMali() ? (vk::PIPELINE_STAGE_GRAPHICS_COMPUTE_TRANSFER |
+                    device.IsTBDR() ? (vk::PIPELINE_STAGE_GRAPHICS_COMPUTE_TRANSFER |
                                        VK_PIPELINE_STAGE_DRAW_INDIRECT_BIT)
                                     : VK_PIPELINE_STAGE_ALL_COMMANDS_BIT,
                     0, WRITE_BARRIER);

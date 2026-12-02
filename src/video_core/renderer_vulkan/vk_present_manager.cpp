@@ -149,7 +149,7 @@ PresentManager::PresentManager(const vk::Instance& instance_,
       // full-screen image (one per swapchain buffer), the full-screen copy, two image barriers and
       // the present semaphore round trip from every frame. The fallback path below is unchanged for
       // every other driver.
-      use_direct_present{device_.IsMali() && device_.IsMalikanMode() &&
+      use_direct_present{device_.IsTBDR() && device_.IsMalikanMode() &&
                          (swapchain.GetImageViewFormat() == swapchain.GetImageFormat() ||
                           device_.IsKhrSwapchainMutableFormatEnabled()) &&
                          // Frame generation analyses the composed frame through a copy into its chain

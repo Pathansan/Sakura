@@ -462,28 +462,23 @@ Device::Device(VkInstance instance_, vk::PhysicalDevice physical_, VkSurfaceKHR 
     const bool is_mali = driver_id == VK_DRIVER_ID_ARM_PROPRIETARY ||
                          properties.properties.vendorID == 0x13B5;
     const bool is_panvk = driver_id == VK_DRIVER_ID_MESA_PANVK;
-    // Native GPU mode opts Mali into the same throughput-first device profile as Malikan:
-    // larger descriptor pools, dynamic vertex input, immediate presentation, extra swapchain
-    // images, draw batching and AFRC. The setting should not be a no-op outside the Malikan
-    // backend.
+    const bool is_powervr = driver_id == VK_DRIVER_ID_IMAGINATION_PROPRIETARY ||
+                            properties.properties.vendorID == 0x1010;
+    // Native GPU mode opts Mali and PowerVR DXT into the same throughput-first TBDR profile
+    // as Malikan: larger descriptor pools, immediate presentation, extra swapchain images,
+    // and draw batching.
     const bool requested_malikan_mode =
         Settings::values.renderer_backend.GetValue() == Settings::RendererBackend::Malikan ||
         Settings::values.native_gpu_mode.GetValue();
-    // Malikan fast paths do not require desktop-optional Vulkan features (wideLines,
-    // multiViewport, logicOp, ...), which MediaTek's Mali r44p1 driver omits and thus fails
-    // GetSuitability(). Gate on the properties Malikan actually uses instead: a Mali GPU with
-    // the ARM proprietary driver and a swapchain-capable presentation path.
-    malikan_mode = is_mali && !is_panvk && requested_malikan_mode;
+    malikan_mode = ((is_mali && !is_panvk) || is_powervr) && requested_malikan_mode;
 
-    // The Malikan profile used to force the Maxwell bypass on here, but an experimental per-draw
-    // skip that the user cannot turn off is unfalsifiable: when it mis-skips, every game renders
-    // nothing while audio keeps running, and no toggle can recover it. It stays opt-in via
-    // Settings::values.renderer_maxwell_bypass (self-guarding per draw when enabled).
-
-    if (is_mali && !is_suitable && !is_panvk && requested_malikan_mode) {
+    if ((is_mali && !is_panvk) && !is_suitable && requested_malikan_mode) {
         LOG_WARNING(Render_Vulkan,
                     "Mali driver does not meet full Vulkan suitability; enabling Malikan fast "
                     "paths anyway (they do not depend on the missing desktop features).");
+    } else if (is_powervr && !is_suitable && requested_malikan_mode) {
+        LOG_WARNING(Render_Vulkan,
+                    "PowerVR DXT driver omits desktop Vulkan features; enabling TBDR fast paths.");
     }
 
     if (!is_suitable)
@@ -632,7 +627,7 @@ Device::Device(VkInstance instance_, vk::PhysicalDevice physical_, VkSurfaceKHR 
 
     // Malikan churns through descriptor sets quickly (one per pipeline variant per draw batch).
     // A larger pool keeps allocation on the fast path and avoids descriptor-pool exhaustion.
-    sets_per_pool = malikan_mode ? 256 : (is_mali ? 128 : 64);
+    sets_per_pool = malikan_mode ? 256 : ((is_mali || is_powervr) ? 128 : 64);
     if (is_amd_driver) {
         // AMD drivers need a higher amount of Sets per Pool in certain circumstances like in XC2.
         sets_per_pool = 96;
@@ -1378,6 +1373,11 @@ bool Device::GetSuitability(bool requires_swapchain) {
 }
 
 void Device::RemoveUnsuitableExtensions() {
+    if (IsPowerVR()) {
+        // PowerVR DXT (Pixel 10 Pro XL) has TBDR pipeline-linking hazards with
+        // VK_EXT_graphics_pipeline_library; use standard monolithic pipelines instead.
+        features.graphics_pipeline_library.graphicsPipelineLibrary = false;
+    }
     extensions.graphics_pipeline_library =
         features.graphics_pipeline_library.graphicsPipelineLibrary;
     RemoveExtensionFeatureIfUnsuitable(extensions.graphics_pipeline_library,

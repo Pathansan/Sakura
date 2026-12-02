@@ -1069,6 +1069,15 @@ FN_MAX_LIMIT_LIST
                properties.properties.vendorID == 0x13B5;
     }
 
+    bool IsPowerVR() const noexcept {
+        return properties.driver.driverID == VK_DRIVER_ID_IMAGINATION_PROPRIETARY ||
+               properties.properties.vendorID == 0x1010;
+    }
+
+    bool IsTBDR() const noexcept {
+        return IsMali() || IsPowerVR();
+    }
+
     /// True on ARM Mali drivers before r45 (e.g. MTK's r44p1, documented in MaliBridge issue #72):
     /// hardware depth-compare sampling misbehaves and raw reads of compare-op samplers return 0.0.
     /// Both the shader profile (vk_pipeline_cache.cpp) and the descriptor binding

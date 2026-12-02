@@ -90,7 +90,7 @@ public:
         // if the query was never submitted (e.g. during Dynamax Adventure's conditional render
         // passes). Try a non-blocking read first; if the results are unavailable, treat them
         // as "visible" (value = 1) so the game proceeds instead of hanging at 0 FPS.
-        if (device.IsMali()) {
+        if (device.IsTBDR()) {
             // We need 2 u64s per query: [result, availability].
             std::array<u64, BANK_SIZE * 2> avail_buf{};
             const VkResult avail_result = dev.GetQueryResults(
@@ -268,7 +268,7 @@ public:
         }
         PauseCounter();
         const auto driver_id = device.GetDriverID();
-        if (driver_id == VK_DRIVER_ID_QUALCOMM_PROPRIETARY || device.IsMali() ||
+        if (driver_id == VK_DRIVER_ID_QUALCOMM_PROPRIETARY || device.IsTBDR() ||
             driver_id == VK_DRIVER_ID_MESA_TURNIP) {
             // These drivers do not give usable samples-pass resolve results, but dropping the
             // queries silently would lose the app's occlusion answers entirely. Write the
@@ -1573,7 +1573,7 @@ bool QueryCacheRuntime::HostConditionalRenderingCompareValues(VideoCommon::Looku
     const bool is_gpu_high = Settings::IsGPULevelHigh();
 
     if ((!is_gpu_high && driver_id == VK_DRIVER_ID_INTEL_PROPRIETARY_WINDOWS) ||
-        driver_id == VK_DRIVER_ID_QUALCOMM_PROPRIETARY || impl->device.IsMali() ||
+        driver_id == VK_DRIVER_ID_QUALCOMM_PROPRIETARY || impl->device.IsTBDR() ||
         driver_id == VK_DRIVER_ID_MESA_TURNIP) {
         EndHostConditionalRendering();
         return true;
