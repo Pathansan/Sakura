@@ -27,7 +27,7 @@ concurrency:
   cancel-in-progress: false
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build-android:
@@ -105,3 +105,18 @@ jobs:
           path: _pkg/*.apk
           if-no-files-found: warn
           retention-days: 14
+
+      - name: Publish latest PowerVR APK
+        if: success() && github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if [ -n "$(ls -A _pkg/*.apk 2>/dev/null)" ]; then
+            if gh release view latest-powervr >/dev/null 2>&1; then
+              gh release upload latest-powervr _pkg/*.apk --clobber
+            else
+              gh release create latest-powervr _pkg/*.apk \
+                --title "Sakura PowerVR DXT (Latest)" \
+                --notes "Automated Pixel 10 Pro XL PowerVR DXT build (${GITHUB_SHA::7})."
+            fi
+          fi
