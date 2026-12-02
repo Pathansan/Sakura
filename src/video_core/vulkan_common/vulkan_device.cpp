@@ -107,6 +107,36 @@ constexpr std::array B10G11R11_UFLOAT_PACK32{
     VK_FORMAT_UNDEFINED,
 };
 
+constexpr std::array B8G8R8A8_UNORM{
+    VK_FORMAT_R8G8B8A8_UNORM,
+    VK_FORMAT_UNDEFINED,
+};
+
+constexpr std::array A8B8G8R8_UNORM_PACK32{
+    VK_FORMAT_R8G8B8A8_UNORM,
+    VK_FORMAT_UNDEFINED,
+};
+
+constexpr std::array A8B8G8R8_SNORM_PACK32{
+    VK_FORMAT_R8G8B8A8_SNORM,
+    VK_FORMAT_UNDEFINED,
+};
+
+constexpr std::array A8B8G8R8_UINT_PACK32{
+    VK_FORMAT_R8G8B8A8_UINT,
+    VK_FORMAT_UNDEFINED,
+};
+
+constexpr std::array A8B8G8R8_SINT_PACK32{
+    VK_FORMAT_R8G8B8A8_SINT,
+    VK_FORMAT_UNDEFINED,
+};
+
+constexpr std::array A8B8G8R8_SRGB_PACK32{
+    VK_FORMAT_R8G8B8A8_SRGB,
+    VK_FORMAT_UNDEFINED,
+};
+
 } // namespace Alternatives
 
 template <typename T>
@@ -141,6 +171,18 @@ constexpr const VkFormat* GetFormatAlternatives(VkFormat format) {
         return Alternatives::VK_FORMAT_A4B4G4R4_UNORM_PACK16.data();
     case VK_FORMAT_B10G11R11_UFLOAT_PACK32:
         return Alternatives::B10G11R11_UFLOAT_PACK32.data();
+    case VK_FORMAT_B8G8R8A8_UNORM:
+        return Alternatives::B8G8R8A8_UNORM.data();
+    case VK_FORMAT_A8B8G8R8_UNORM_PACK32:
+        return Alternatives::A8B8G8R8_UNORM_PACK32.data();
+    case VK_FORMAT_A8B8G8R8_SNORM_PACK32:
+        return Alternatives::A8B8G8R8_SNORM_PACK32.data();
+    case VK_FORMAT_A8B8G8R8_UINT_PACK32:
+        return Alternatives::A8B8G8R8_UINT_PACK32.data();
+    case VK_FORMAT_A8B8G8R8_SINT_PACK32:
+        return Alternatives::A8B8G8R8_SINT_PACK32.data();
+    case VK_FORMAT_A8B8G8R8_SRGB_PACK32:
+        return Alternatives::A8B8G8R8_SRGB_PACK32.data();
     default:
         return nullptr;
     }
@@ -1377,6 +1419,12 @@ void Device::RemoveUnsuitableExtensions() {
         // PowerVR DXT (Pixel 10 Pro XL) has TBDR pipeline-linking hazards with
         // VK_EXT_graphics_pipeline_library; use standard monolithic pipelines instead.
         features.graphics_pipeline_library.graphicsPipelineLibrary = false;
+        // Avoid TBDR tile feedback corruption when using attachment_feedback_loop_layout.
+        if (extensions.attachment_feedback_loop_layout) {
+            RemoveExtensionFeature(extensions.attachment_feedback_loop_layout,
+                                   features.attachment_feedback_loop_layout,
+                                   VK_EXT_ATTACHMENT_FEEDBACK_LOOP_LAYOUT_EXTENSION_NAME);
+        }
     }
     extensions.graphics_pipeline_library =
         features.graphics_pipeline_library.graphicsPipelineLibrary;
