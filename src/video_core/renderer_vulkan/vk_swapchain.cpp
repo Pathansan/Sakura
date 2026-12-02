@@ -391,7 +391,8 @@ void Swapchain::CreateSwapchain(const VkSurfaceCapabilitiesKHR& capabilities) {
     const VkCompositeAlphaFlagBitsKHR alpha_flags{ChooseAlphaFlags(capabilities)};
     surface_format = ChooseSwapSurfaceFormat(formats);
     present_mode =
-        ChooseSwapPresentMode(has_imm, has_mailbox, has_fifo_relaxed, device.IsMalikanMode());
+        ChooseSwapPresentMode(has_imm, has_mailbox, has_fifo_relaxed,
+                              device.IsMalikanMode() && !device.IsPowerVR());
 
     LOG_INFO(Render_Vulkan,
              "[Swapchain] caps min={} max={} cur={}x{} transform={:#x} supported={:#x} alpha={:#x}",
@@ -457,7 +458,7 @@ void Swapchain::CreateSwapchain(const VkSurfaceCapabilitiesKHR& capabilities) {
         .compositeAlpha = alpha_flags,
         .presentMode = present_mode,
         // Let the presentation engine discard pixels that are not visible on the surface.
-        .clipped = device.IsMalikanMode() ? VK_TRUE : VK_FALSE,
+        .clipped = (device.IsMalikanMode() && !device.IsPowerVR()) ? VK_TRUE : VK_FALSE,
         .oldSwapchain = VkSwapchainKHR{},
     };
     const u32 graphics_family{device.GetGraphicsFamily()};

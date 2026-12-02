@@ -802,6 +802,7 @@ Device::Device(VkInstance instance_, vk::PhysicalDevice physical_, VkSurfaceKHR 
         driver_id == VK_DRIVER_ID_ARM_PROPRIETARY &&
         properties.properties.driverVersion < VK_MAKE_VERSION(42, 0, 0);
     const bool use_dynamic_vertex_input =
+        !IsPowerVR() &&
         !Settings::values.force_static_vertex_input.GetValue() &&
         (Settings::values.vertex_input_dynamic_state.GetValue() ||
          (malikan_mode && !old_arm_driver));
@@ -1424,6 +1425,12 @@ void Device::RemoveUnsuitableExtensions() {
             RemoveExtensionFeature(extensions.attachment_feedback_loop_layout,
                                    features.attachment_feedback_loop_layout,
                                    VK_EXT_ATTACHMENT_FEEDBACK_LOOP_LAYOUT_EXTENSION_NAME);
+        }
+        // Disable EDS3 on PowerVR DXT to avoid dynamic blend/rasterizer state corruption.
+        if (extensions.extended_dynamic_state3) {
+            RemoveExtensionFeature(extensions.extended_dynamic_state3,
+                                   features.extended_dynamic_state3,
+                                   VK_EXT_EXTENDED_DYNAMIC_STATE_3_EXTENSION_NAME);
         }
     }
     extensions.graphics_pipeline_library =
